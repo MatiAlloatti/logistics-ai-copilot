@@ -1,0 +1,9 @@
+mcp[cli]>=2,<3
+
+openai>=1.106.0
+azure-identity
+
+azure-search-documents>=11.6,<12
+azure-storage-blob
+
+azure-data-tables
