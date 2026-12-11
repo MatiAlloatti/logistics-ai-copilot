@@ -1,26 +1,42 @@
 import asyncio
+import os
+import json
 
 from mcp import Client
 
 
 async def main():
-    async with Client(
-        "http://127.0.0.1:8000/mcp"
-    ) as client:
+    url = os.getenv(
+        "MCP_URL",
+        "http://127.0.0.1:8000/mcp",
+    )
+
+    async with Client(url) as client:
 
         tools = await client.list_tools()
 
-        print("\nAVAILABLE TOOLS:")
+        print("AVAILABLE TOOLS:")
         for tool in tools.tools:
-            print(tool.model_dump_json(indent=2))
+            print("-", tool.name)
 
-        result = await client.call_tool(
+        for tool_name in [
             "get_shipments",
-            arguments={},
-        )
+            "propose_consolidation",
+        ]:
+            result = await client.call_tool(
+                tool_name,
+                arguments={},
+            )
 
-        print("\nSHIPMENTS:")
-        print(result.model_dump_json(indent=2))
+            print(f"\n{tool_name.upper()}:")
+
+            if result.is_error:
+                raise RuntimeError(str(result.content))
+
+            print(json.dumps(
+                result.structured_content,
+                indent=2,
+            ))
 
 
 if __name__ == "__main__":
