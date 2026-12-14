@@ -41,6 +41,16 @@ async def execute_tool(
             default=str,
         )
 
+    if len(result.content) == 1:
+        item = result.content[0]
+
+        if item.type == "text":
+            try:
+                parsed = json.loads(item.text)
+                return json.dumps(parsed)
+            except json.JSONDecodeError:
+                pass
+    
     return json.dumps([
         item.model_dump(mode="json")
         for item in result.content

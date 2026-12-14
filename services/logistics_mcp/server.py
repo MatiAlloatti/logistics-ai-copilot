@@ -4,8 +4,11 @@ import uuid
 from collections import defaultdict
 
 from azure.identity import DefaultAzureCredential
-from azure.data.tables import TableServiceClient
+from azure.data.tables import TableServiceClient, UpdateMode
 from mcp.server import MCPServer
+
+from datetime import datetime, timezone
+from azure.core import MatchConditions
 
 
 mcp = MCPServer("Logistics MCP")
@@ -120,6 +123,47 @@ def propose_consolidation() -> list[dict]:
         proposals.append(proposal)
 
     return proposals
+
+
+@mcp.tool()
+def record_proposal_decision(
+    origin: str,
+    proposal_id: str,
+    decision: str,
+    reviewer: str,
+) -> dict:
+    """Record a human decision on a pending proposal."""
+
+    if decision not in {"approved", "rejected"}:
+        raise ValueError("Invalid decision")
+
+    entity = proposals_table.get_entity(
+        partition_key=origin,
+        row_key=proposal_id,
+    )
+
+    if entity["status"] != "pending_approval":
+        raise ValueError("Proposal is no longer pending")
+
+    proposal = json.loads(entity["payload"])
+
+    proposal["status"] = decision
+    proposal["reviewed_by"] = reviewer
+    proposal["reviewed_at"] = datetime.now(
+        timezone.utc
+    ).isoformat()
+
+    entity["status"] = decision
+    entity["payload"] = json.dumps(proposal)
+
+    proposals_table.update_entity(
+        entity=entity,
+        mode=UpdateMode.MERGE,
+        etag=entity.metadata["etag"],
+        match_condition=MatchConditions.IfNotModified,
+    )
+
+    return proposal
 
 
 if __name__ == "__main__":
