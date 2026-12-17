@@ -1,19 +1,20 @@
 import os
+from uuid import uuid4
+import json
+import asyncio
+from time import perf_counter
 
 from azure.identity import (
     DefaultAzureCredential,
     get_bearer_token_provider,
 )
 from langchain_openai import ChatOpenAI
-
-import json
-import asyncio
-
 from langchain_core.messages import (
     HumanMessage,
     SystemMessage,
     ToolMessage,
 )
+from langchain_core.runnables import RunnableConfig
 
 from langgraph.graph import (
     StateGraph,
@@ -23,6 +24,8 @@ from langgraph.graph import (
 )
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import interrupt, Command
+
+from services.logistics_agent.telemetry import log_event
 
 from mcp import Client
 
@@ -93,23 +96,72 @@ async def build_graph(client: Client, checkpointer=None):
     ]
 
     llm_with_tools = llm.bind_tools(tool_schemas)
+    
+    async def execute_tracked_tool(
+        name: str,
+        args: dict,
+        config: RunnableConfig,
+    ):
+        thread_id = config["configurable"]["thread_id"]
+        start = perf_counter()
+        success = False
 
-    async def retrieve_node(state: AgentState):
+        try:
+            output = await execute_tool(
+                client,
+                name,
+                args,
+            )
 
+            parsed = json.loads(output)
+
+            success = not (
+                isinstance(parsed, dict)
+                and "error" in parsed
+            )
+
+            return output
+
+        finally:
+            log_event(
+                "tool_completed",
+                thread_id=thread_id,
+                tool=name,
+                latency_ms=round(
+                    (perf_counter() - start) * 1000, 2
+                ),
+                success=success,
+            )
+
+    async def retrieve_node(
+        state: AgentState,
+        config: RunnableConfig,
+    ):
+        thread_id = config["configurable"]["thread_id"]
         query = state["messages"][-1].content
+
+        start = perf_counter()
 
         policies = await asyncio.to_thread(
             retrieve_policies,
             query,
         )
 
-        print("[RAG] Policies retrieved:")
-        for policy in policies:
-            print(" -", policy["source"])
+        log_event(
+            "retrieval_completed",
+            thread_id=thread_id,
+            latency_ms=round((perf_counter() - start) * 1000, 2),
+            documents_retrieved=len(policies),
+            sources=[policy["source"] for policy in policies],
+        )
 
         return {"policies": policies}
 
-    async def agent_node(state: AgentState):
+    async def agent_node(
+        state: AgentState,
+        config: RunnableConfig,
+    ):
+        thread_id = config["configurable"]["thread_id"]
 
         context = json.dumps(
             state["policies"],
@@ -124,15 +176,36 @@ async def build_graph(client: Client, checkpointer=None):
             )
         )
 
+        start = perf_counter()
+
         response = await llm_with_tools.ainvoke([
             system_message,
             *state["messages"],
         ])
 
+        latency_ms = round(
+            (perf_counter() - start) * 1000, 2
+        )
+
+        usage = response.usage_metadata or {}
+
+        log_event(
+            "llm_completed",
+            thread_id=thread_id,
+            model="logistics-chat",
+            latency_ms=latency_ms,
+            input_tokens=usage.get("input_tokens"),
+            output_tokens=usage.get("output_tokens"),
+            total_tokens=usage.get("total_tokens"),
+            tool_calls=len(response.tool_calls or []),
+        )
+
         return {"messages": [response]}
 
-    async def tools_node(state: AgentState):
-
+    async def tools_node(
+            state: AgentState,
+            config: RunnableConfig,
+    ):
         messages = []
         pending_proposals = []
 
@@ -149,10 +222,10 @@ async def build_graph(client: Client, checkpointer=None):
                     "error": "Tool not authorized"
                 })
             else:
-                output = await execute_tool(
-                    client,
+                output = await execute_tracked_tool(
                     call["name"],
                     call["args"],
+                    config,
                 )
 
             if call["name"] == "propose_consolidation":
@@ -185,7 +258,10 @@ async def build_graph(client: Client, checkpointer=None):
 
         return END
 
-    def human_review_node(state: AgentState):
+    def human_review_node(
+        state: AgentState,
+        config: RunnableConfig,
+    ):
         decision = interrupt({
             "type": "proposal_review",
             "proposals": state["pending_proposals"],
@@ -195,9 +271,21 @@ async def build_graph(client: Client, checkpointer=None):
             ],
         })
 
+        log_event(
+            "human_review_received",
+            thread_id=config["configurable"]["thread_id"],
+            decision=decision["decision"],
+            proposals_count=len(
+                state["pending_proposals"]
+            ),
+        )
+
         return {"review_decision": decision}
 
-    async def record_decision_node(state: AgentState):
+    async def record_decision_node(
+            state: AgentState,
+            config: RunnableConfig
+    ):
         review = state["review_decision"]
         results = []
 
@@ -208,8 +296,7 @@ async def build_graph(client: Client, checkpointer=None):
 
         for proposal in state["pending_proposals"]:
 
-            output = await execute_tool(
-                client,
+            output = await execute_tracked_tool(
                 "record_proposal_decision",
                 {
                     "origin": proposal["origin"],
@@ -217,6 +304,7 @@ async def build_graph(client: Client, checkpointer=None):
                     "decision": review["decision"],
                     "reviewer": review["reviewer"],
                 },
+                config,
             )
 
             parsed = json.loads(output)
@@ -309,7 +397,12 @@ async def run_agent(question: str):
                     HumanMessage(content=question)
                 ]
             },
-            config={"recursion_limit": 15},
+            config={
+                "recursion_limit": 15,
+                "configurable": {
+                    "thread_id": str(uuid4()),
+                },
+            },
         )
 
         return result["messages"][-1].content
