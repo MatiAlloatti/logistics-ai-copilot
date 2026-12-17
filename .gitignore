@@ -65,3 +65,6 @@ frontend/dist/
 frontend/.vite/
 *.tsbuildinfo
 npm-debug.log*
+
+# infra
+infra/config.env
