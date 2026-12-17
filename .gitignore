@@ -4,6 +4,11 @@ __pycache__/
 *$py.class
 *.egg-info/
 .eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 build/
 dist/
 
@@ -16,6 +21,7 @@ env/
 .env
 .env.*
 !.env.example
+!.env.*.example
 *.pem
 *.key
 local.settings.json
@@ -33,6 +39,10 @@ htmlcov/
 # Logs
 *.log
 
+# temporary files
+*.tmp
+.cache/
+
 # IDE / editors
 .vscode/
 .idea/
@@ -42,6 +52,16 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
+# Generated deployment artifacts
+evaluation_snapshot/
+
 # Azure
 .azure/
 .env.azure
+
+# Node / React / Vite
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+npm-debug.log*

@@ -1,0 +1,187 @@
+
+.proposal-card {
+  background: #0f1829;
+  border: 1px solid #26354a;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 14px;
+}
+
+.proposal-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.proposal-truck {
+  background: #172b49;
+  color: #60a5fa;
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.proposal-route {
+  flex: 1;
+}
+
+.proposal-route h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  margin: 0 0 5px;
+}
+
+.proposal-route h3 svg {
+  color: #64748b;
+}
+
+.proposal-route > span {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.proposal-savings {
+  text-align: right;
+}
+
+.proposal-savings strong {
+  display: block;
+  font-size: 23px;
+  color: #34d399;
+}
+
+.proposal-savings small {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.proposal-capacity {
+  margin: 22px 0;
+}
+
+.proposal-capacity-label,
+.proposal-capacity-detail {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.proposal-capacity-label {
+  margin-bottom: 10px;
+}
+
+.proposal-capacity-label span {
+  color: #94a3b8;
+}
+
+.proposal-capacity-detail {
+  margin-top: 9px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.proposal-progress {
+  background: #26354a;
+  border-radius: 10px;
+  height: 8px;
+  overflow: hidden;
+}
+
+.proposal-progress-fill {
+  height: 100%;
+  background: #3b82f6;
+  border-radius: 10px;
+  transition: width .4s ease;
+}
+
+.proposal-progress-fill.over-capacity {
+  background: #ef4444;
+}
+
+.proposal-negative {
+  color: #f87171;
+}
+
+.proposal-costs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  border-top: 1px solid #26354a;
+  padding-top: 18px;
+}
+
+.proposal-costs span {
+  display: block;
+  color: #94a3b8;
+  font-size: 11px;
+  margin-bottom: 7px;
+}
+
+.proposal-costs strong {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.proposal-shipments {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #8494ab;
+  margin: 20px 0;
+}
+
+.shipment-tag {
+  background: #1e293b;
+  color: #cbd5e1;
+  padding: 5px 9px;
+  border-radius: 5px;
+  font-family: monospace;
+  font-size: 11px;
+}
+
+.proposal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #26354a;
+  padding-top: 13px;
+}
+
+.proposal-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.proposal-status.pending_approval {
+  color: #fbbf24;
+}
+
+.proposal-status.approved {
+  color: #34d399;
+}
+
+.proposal-status.rejected {
+  color: #f87171;
+}
+
+.proposal-id,
+.proposal-reviewer {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.proposal-reviewer {
+  margin-top: 12px;
+}
+

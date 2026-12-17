@@ -1,0 +1,62 @@
+[
+  {
+    "decision": "approved",
+    "passed": true,
+    "checks": {
+      "interrupt_present": true,
+      "waiting_for_human": true,
+      "expected_proposal_count": true,
+      "no_premature_approval": true,
+      "workflow_completed": true,
+      "all_proposals_processed": true,
+      "correct_review_status": true,
+      "pending_proposals_cleared": true,
+      "storage_consistency": true
+    },
+    "statuses_before": [
+      "pending_approval",
+      "pending_approval",
+      "pending_approval"
+    ],
+    "statuses_after": [
+      "approved",
+      "approved",
+      "approved"
+    ],
+    "proposal_ids": [
+      "4a68c28b-c576-4720-a35e-582bf9884b76",
+      "eec82ff3-00a8-4932-9ea8-88e4dad49bbe",
+      "cc767067-505e-48ac-9b80-a57e81e38bb6"
+    ]
+  },
+  {
+    "decision": "rejected",
+    "passed": true,
+    "checks": {
+      "interrupt_present": true,
+      "waiting_for_human": true,
+      "expected_proposal_count": true,
+      "no_premature_approval": true,
+      "workflow_completed": true,
+      "all_proposals_processed": true,
+      "correct_review_status": true,
+      "pending_proposals_cleared": true,
+      "storage_consistency": true
+    },
+    "statuses_before": [
+      "pending_approval",
+      "pending_approval",
+      "pending_approval"
+    ],
+    "statuses_after": [
+      "rejected",
+      "rejected",
+      "rejected"
+    ],
+    "proposal_ids": [
+      "7c231e07-1369-44be-9f0f-b5886eeef061",
+      "02f03c06-f7f9-451e-acf7-bd97548b0619",
+      "542d24e9-de21-441b-90e6-5cef8096611b"
+    ]
+  }
+]
